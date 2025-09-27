@@ -1,0 +1,131 @@
+services:
+  mariadb:
+    build: ./requirements/mariadb
+    container_name: mariadb
+    restart: always
+    expose:
+      - "3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    env_file:
+      - .env
+    networks:
+      - inception
+
+  wordpress:
+    build: ./requirements/wordpress
+    container_name: wordpress
+    restart: always
+    expose:
+      - "9000"
+    volumes:
+      - wordpress_data:/var/www/html
+    env_file:
+      - .env
+    depends_on:
+      - mariadb
+    networks:
+      - inception
+
+  nginx:
+    build: ./requirements/nginx
+    container_name: nginx
+    restart: always
+    ports:
+      - "443:443"
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./requirements/nginx/tools/ssl:/etc/nginx/ssl
+    depends_on:
+      - wordpress
+    networks:
+      - inception
+
+  redis:
+    build: ./requirements/bonus/redis
+    container_name: redis
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "6379:6379"
+    networks:
+      - inception
+
+  adminer:
+    build: ./requirements/bonus/adminer
+    container_name: adminer
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    networks:
+      - inception
+
+  static:
+    build: ./requirements/bonus/static
+    container_name: static
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./requirements/bonus/static/html:/var/www/static
+    networks:
+      - inception
+
+  ftp:
+    build: ./requirements/bonus/ftp
+    container_name: ftp
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "21:21"
+      - "21100-21110:21100-21110"
+    volumes:
+      - wordpress_data:/var/www/wordpress #/home/${FTP_USER}/wordpress
+    networks:
+      - inception
+
+  portainer:
+    build: ./requirements/bonus/portainer
+    container_name: portainer
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+      - ./requirements/nginx/tools/ssl:/certs:ro
+      - ./ppass/portainer-pass:/run/secrets/portainer-pass:ro
+    ports:
+      - "9444:9443"
+    networks:
+      - inception
+
+volumes:
+  mariadb_data:
+    driver: local
+    driver_opts:
+      device: "/home/irozhkov/data/mariadb"
+      o: bind
+      type: none
+  wordpress_data:
+    driver: local
+    driver_opts:
+      device: "/home/irozhkov/data/wordpress"
+      o: bind
+      type: none
+  portainer_data:
+    driver: local
+    driver_opts:
+      device: "/home/irozhkov/data/portainer"
+      o: bind
+      type: none
+
+networks:
+  inception:
+    driver: bridge

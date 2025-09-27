@@ -1,0 +1,7 @@
+../../../.env
+../../../docker-compose.yml
+../../../Makefile
+**/.git
+**/.DS_Store
+**/.vscode
+**/.idea
